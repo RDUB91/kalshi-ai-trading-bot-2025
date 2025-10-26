@@ -86,7 +86,7 @@ The authors are not responsible for any financial losses incurred through the us
 
 5. **Initialize the database**
    ```bash
-   python src/utils/database.py
+   python init_database.py
    ```
 
 ## 🚀 Quick Start

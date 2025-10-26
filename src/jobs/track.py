@@ -25,10 +25,25 @@ async def should_exit_position(
     market_result: str = None
 ) -> tuple[bool, str, float]:
     """
-    Determine if position should be exited based on smart exit strategies.
-    
+    Determines whether a position should be exited based on a set of smart exit
+    strategies.
+
+    This function evaluates multiple exit criteria, including market resolution,
+    stop-loss, take-profit, and time-based exits. It returns a tuple indicating
+    whether to exit, the reason for the exit, and the price at which to exit.
+
+    Args:
+        position: The Position object to be evaluated.
+        current_yes_price: The current price of the 'yes' contract.
+        current_no_price: The current price of the 'no' contract.
+        market_status: The current status of the market (e.g., 'open', 'closed').
+        market_result: The final result of the market if it has resolved.
+
     Returns:
-        (should_exit, exit_reason, exit_price)
+        A tuple containing:
+        - bool: True if the position should be exited, otherwise False.
+        - str: A string indicating the reason for the exit.
+        - float: The price at which the exit should occur.
     """
     current_price = current_yes_price if position.side == "YES" else current_no_price
     
@@ -110,7 +125,20 @@ async def should_exit_position(
     return False, "", current_price
 
 async def calculate_dynamic_exit_levels(position: Position) -> dict:
-    """Calculate smart exit levels using Grok4 recommendations."""
+    """
+    Calculates dynamic exit levels for a position using Grok4 recommendations.
+
+    This function utilizes the centralized StopLossCalculator to determine
+    appropriate stop-loss, take-profit, and other exit parameters based on the
+    position's characteristics, such as entry price, side, and confidence.
+
+    Args:
+        position: The Position object for which to calculate exit levels.
+
+    Returns:
+        A dictionary containing the calculated exit levels, including stop-loss
+        and take-profit prices.
+    """
     from src.utils.stop_loss_calculator import StopLossCalculator
     
     # Use the centralized stop-loss calculator

@@ -86,9 +86,16 @@ class AutomatedPerformanceAnalyzer:
     
     Implements systematic risk checks, performance tracking, and generates
     actionable recommendations based on current portfolio state.
+
+    Attributes:
+        logger: The logger instance for this class.
+        kalshi_client: An instance of the KalshiClient for API interactions.
+        xai_client: An instance of the XAIClient for AI-powered analysis.
+        db: An instance of the DatabaseManager for database operations.
     """
     
     def __init__(self):
+        """Initializes the AutomatedPerformanceAnalyzer."""
         self.logger = get_trading_logger("automated_performance_analyzer")
         self.kalshi_client = None
         self.xai_client = None

@@ -50,8 +50,22 @@ class MarketAnalysis:
 
 class OpenAIClient(TradingLoggerMixin):
     """
-    OpenAI client for AI-powered trading decisions.
-    Uses OpenAI models for market analysis and trading strategy.
+    A client for interacting with OpenAI's API to get AI-powered trading decisions.
+
+    This class handles the communication with OpenAI's models, including constructing
+    prompts, making API requests, and parsing the responses. It is designed to be
+    used for market analysis and generating trading strategies.
+
+    Attributes:
+        api_key: The API key for accessing OpenAI's services.
+        base_url: The base URL for the OpenAI API.
+        client: An instance of `AsyncOpenAI` for making asynchronous API calls.
+        primary_model: The main model to be used for generating trading decisions.
+        fallback_model: A backup model to be used if the primary model fails.
+        temperature: The temperature setting for the AI model, controlling randomness.
+        max_tokens: The maximum number of tokens to generate in the response.
+        total_cost: A running total of the cost incurred from API calls.
+        request_count: The number of API requests made.
     """
     
     def __init__(self, api_key: Optional[str] = None):
@@ -96,6 +110,14 @@ class OpenAIClient(TradingLoggerMixin):
     ) -> TradingDecision:
         """
         Get a trading decision from the AI model.
+
+        Args:
+            market_data: A dictionary containing data about the market.
+            portfolio_data: A dictionary containing data about the user's portfolio.
+            news_summary: A string containing a summary of recent news.
+
+        Returns:
+            A TradingDecision object representing the AI's trading decision.
         """
         prompt = self._prepare_prompt(market_data, portfolio_data, news_summary)
         messages = [{"role": "user", "content": prompt}]
@@ -128,6 +150,14 @@ class OpenAIClient(TradingLoggerMixin):
     ) -> str:
         """
         Prepare the prompt for the AI model.
+
+        Args:
+            market_data: A dictionary containing data about the market.
+            portfolio_data: A dictionary containing data about the user's portfolio.
+            news_summary: A string containing a summary of recent news.
+
+        Returns:
+            A string representing the prompt for the AI model.
         """
         days_to_expiry = (datetime.fromtimestamp(market_data['expiration_ts']) - datetime.now()).days
         

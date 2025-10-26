@@ -23,7 +23,22 @@ async def process_and_queue_markets(
     logger,
 ):
     """
-    Transforms market data, upserts to DB, and puts eligible markets on the queue.
+    Transforms raw market data, upserts it into the database, and queues
+    eligible markets for further processing.
+
+    This function takes a list of market data dictionaries, calculates key metrics
+    like the average price, determines if a position already exists, and then
+    creates Market objects. These objects are then saved to the database and
+    added to a queue if they meet the eligibility criteria.
+
+    Args:
+        markets_data: A list of dictionaries, where each dictionary contains
+                      raw data for a single market from the Kalshi API.
+        db_manager: An instance of DatabaseManager for database operations.
+        queue: An asyncio.Queue to which eligible markets will be added.
+        existing_position_market_ids: A set of market IDs for which positions
+                                      already exist.
+        logger: The logger instance to use for logging messages.
     """
     markets_to_upsert = []
     for market_data in markets_data:

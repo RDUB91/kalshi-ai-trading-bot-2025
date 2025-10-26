@@ -12,7 +12,20 @@ from src.config.settings import settings
 from src.utils.logging_setup import get_trading_logger
 
 async def analyze_ai_costs(db_manager: DatabaseManager) -> Dict:
-    """Analyze AI spending patterns and provide cost optimization recommendations."""
+    """
+    Analyzes AI spending patterns and provides cost optimization recommendations.
+
+    This function queries the database to gather data on AI costs, including daily
+    and weekly summaries, and identifies the most expensive markets. It then
+    generates actionable recommendations to help manage and optimize AI spending.
+
+    Args:
+        db_manager: An instance of DatabaseManager for database operations.
+
+    Returns:
+        A dictionary containing a detailed breakdown of AI costs and optimization
+        recommendations.
+    """
     logger = get_trading_logger("cost_analysis")
     
     today = datetime.now().strftime('%Y-%m-%d')
@@ -109,7 +122,19 @@ async def analyze_ai_costs(db_manager: DatabaseManager) -> Dict:
     }
 
 async def analyze_trading_performance(db_manager: DatabaseManager) -> Dict:
-    """Analyze trading performance and position management effectiveness."""
+    """
+    Analyzes trading performance and the effectiveness of position management.
+
+    This function queries the database to calculate key performance indicators (KPIs)
+    such as total P&L, win rate, and average P&L. It also analyzes exit reasons
+    to evaluate the effectiveness of the trading strategy.
+
+    Args:
+        db_manager: An instance of DatabaseManager for database operations.
+
+    Returns:
+        A dictionary containing a summary of trading performance metrics.
+    """
     logger = get_trading_logger("trading_performance")
     
     week_ago = (datetime.now() - timedelta(days=7)).strftime('%Y-%m-%d')

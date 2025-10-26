@@ -26,7 +26,15 @@ from src.utils.prompts import SIMPLIFIED_PROMPT_TPL
 
 @dataclass
 class TradingDecision:
-    """Represents an AI trading decision."""
+    """
+    Represents a trading decision made by the AI.
+
+    Attributes:
+        action: The action to take, e.g., "buy", "sell", or "hold".
+        side: The side of the market to trade, e.g., "yes" or "no".
+        confidence: The AI's confidence in the decision, from 0.0 to 1.0.
+        limit_price: The limit price for the order in cents.
+    """
     action: str  # "buy", "sell", "hold"
     side: str    # "yes", "no"
     confidence: float  # 0.0 to 1.0
@@ -46,8 +54,26 @@ class DailyUsageTracker:
 
 class XAIClient(TradingLoggerMixin):
     """
-    xAI client for AI-powered trading decisions.
-    Uses Grok models for market analysis and trading strategy.
+    A client for interacting with the xAI API to get AI-powered trading decisions.
+
+    This class manages communication with Grok models, including handling API
+    authentication, constructing prompts, and tracking daily usage and costs. It is
+    designed for market analysis and generating trading strategies.
+
+    Attributes:
+        api_key: The API key for xAI services.
+        db_manager: An optional DatabaseManager for logging queries.
+        client: An instance of `AsyncClient` for making asynchronous API calls.
+        primary_model: The main Grok model to use.
+        fallback_model: A backup model to use if the primary model fails.
+        temperature: The temperature setting for the AI model.
+        max_tokens: The maximum number of tokens to generate in a response.
+        total_cost: A running total of the estimated cost of API calls.
+        request_count: The number of API requests made.
+        daily_tracker: An object to track daily AI usage and costs.
+        usage_file: The file path for storing daily usage data.
+        is_api_exhausted: A flag indicating if the API limit has been reached.
+        api_exhausted_until: The time until which the API is considered exhausted.
     """
     
     def __init__(self, api_key: Optional[str] = None, db_manager=None):
@@ -438,7 +464,23 @@ Provide a brief, factual summary under {max_length//2} words. If no current info
         news_summary: str = ""
     ) -> Optional[TradingDecision]:
         """
-        Get a trading decision from the AI with improved token management.
+        Get a trading decision from the AI, trying both full and simplified prompts.
+
+        This method first attempts to get a decision using a detailed prompt. If that
+        fails or returns no decision, it falls back to a more concise, token-efficient
+        prompt to maximize the chances of getting a usable trading signal.
+
+        Args:
+            market_data: A dictionary containing key information about the market,
+                         such as title, prices, and volume.
+            portfolio_data: A dictionary with details about the current portfolio state,
+                            including available cash.
+            news_summary: A string containing a summary of recent news relevant to the
+                          market. Defaults to an empty string.
+
+        Returns:
+            An optional TradingDecision object. Returns a populated object if a
+            decision is made, otherwise returns None.
         """
         try:
             # First try with full prompt
@@ -469,7 +511,21 @@ Provide a brief, factual summary under {max_length//2} words. If no current info
         use_simplified: bool = False
     ) -> Optional[TradingDecision]:
         """
-        Get trading decision with either full or simplified prompt.
+        Fetches a trading decision from the AI using a specific prompt type.
+
+        This internal method constructs either a full or a simplified prompt based on
+        the `use_simplified` flag, sends it to the AI, and parses the response
+        into a TradingDecision object.
+
+        Args:
+            market_data: Dictionary with market information.
+            portfolio_data: Dictionary with portfolio information.
+            news_summary: Summary of relevant news.
+            use_simplified: If True, uses a token-efficient prompt. Otherwise, uses a
+                              more detailed prompt. Defaults to False.
+
+        Returns:
+            An optional TradingDecision object, or None if no decision could be obtained.
         """
         try:
             if use_simplified:
@@ -505,7 +561,21 @@ Provide a brief, factual summary under {max_length//2} words. If no current info
         news_summary: str
     ) -> str:
         """
-        Create a simplified, token-efficient prompt for trading decisions.
+        Creates a simplified, token-efficient prompt for trading decisions.
+
+        This method constructs a concise prompt that includes only the most critical
+        information, making it faster and cheaper to process by the AI. It is used as a
+        fallback or for less critical markets.
+
+        Args:
+            market_data: A dictionary with essential market details like title, prices,
+                         and volume.
+            portfolio_data: A dictionary containing portfolio information.
+            news_summary: A summary of recent news, which will be truncated to
+                          save tokens.
+
+        Returns:
+            A formatted string containing the simplified prompt.
         """
         # Extract key information
         title = market_data.get('title', 'Unknown Market')
@@ -541,7 +611,20 @@ Required format:
         news_summary: str
     ) -> str:
         """
-        Create the full trading prompt with detailed analysis.
+        Creates the full, detailed trading prompt for in-depth analysis.
+
+        This method uses a comprehensive template to construct a prompt that provides
+        the AI with extensive context, including market rules, portfolio details, and
+        news summaries, encouraging a more thorough analysis.
+
+        Args:
+            market_data: A dictionary containing detailed market information.
+            portfolio_data: A dictionary with portfolio data, including cash and risk
+                            parameters.
+            news_summary: A string containing a summary of relevant news.
+
+        Returns:
+            A formatted string containing the detailed prompt.
         """
         from src.utils.prompts import MULTI_AGENT_PROMPT_TPL
         
@@ -562,7 +645,17 @@ Required format:
 
     def _parse_trading_decision(self, response_text: str) -> Optional[TradingDecision]:
         """
-        Parse the trading decision response from the AI.
+        Parses the AI's response text to extract a trading decision.
+
+        This method searches for a JSON object within the response, normalizes the
+        action fields, and validates the data before returning a structured
+        TradingDecision object.
+
+        Args:
+            response_text: The raw string response from the AI model.
+
+        Returns:
+            An optional TradingDecision object if parsing is successful, otherwise None.
         """
         try:
             import json

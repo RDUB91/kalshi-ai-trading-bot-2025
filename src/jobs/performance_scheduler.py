@@ -43,6 +43,13 @@ class PerformanceScheduler:
     """
     
     def __init__(self, config: Optional[ScheduleConfig] = None):
+        """
+        Initializes the PerformanceScheduler.
+
+        Args:
+            config: An optional ScheduleConfig object to customize the schedule.
+                    If not provided, default settings will be used.
+        """
         self.config = config or ScheduleConfig()
         self.logger = get_trading_logger("performance_scheduler")
         self.running = False

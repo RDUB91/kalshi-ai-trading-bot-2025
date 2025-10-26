@@ -20,24 +20,47 @@ from src.utils.logging_setup import get_trading_logger
 
 class TradingPerformanceAnalyzer:
     """
-    AI-powered trading performance analyzer using Grok4.
-    
-    Analyzes:
-    - Position performance and win rates
-    - Capital utilization efficiency
-    - Market selection patterns
-    - Risk management effectiveness
-    - Edge detection accuracy
+    Analyzes trading performance using AI-driven insights.
+
+    This class orchestrates the process of gathering performance data, generating
+    AI-powered analysis, and producing actionable recommendations to improve
+    trading strategy and risk management.
+
+    Key functionalities include:
+    - Analyzing position performance and win rates.
+    - Assessing capital utilization and efficiency.
+    - Evaluating market selection patterns.
+    - Reviewing risk management effectiveness.
+    - Calibrating AI edge detection accuracy.
     """
     
     def __init__(self, db_manager: DatabaseManager, kalshi_client: KalshiClient, xai_client: XAIClient):
+        """
+        Initializes the TradingPerformanceAnalyzer.
+
+        Args:
+            db_manager: An instance of DatabaseManager for database access.
+            kalshi_client: An instance of KalshiClient for interacting with the Kalshi API.
+            xai_client: An instance of XAIClient for AI-powered analysis.
+        """
         self.db_manager = db_manager
         self.kalshi_client = kalshi_client
         self.xai_client = xai_client
         self.logger = get_trading_logger("performance_analyzer")
     
     async def run_comprehensive_analysis(self) -> Dict[str, Any]:
-        """Run comprehensive performance analysis and generate improvement recommendations."""
+        """
+        Runs a comprehensive performance analysis and generates actionable insights.
+
+        This method orchestrates the entire analysis process, including data gathering,
+        AI-driven evaluation, and the compilation of a final report with
+        recommendations for improvement.
+
+        Returns:
+            A dictionary containing the complete analysis report, including performance
+            data, AI insights, and a list of action items. Returns an empty dictionary
+            if the analysis fails.
+        """
         
         self.logger.info("🔍 Starting comprehensive trading performance analysis")
         
@@ -66,7 +89,17 @@ class TradingPerformanceAnalyzer:
             return {}
     
     async def _gather_performance_data(self) -> Dict[str, Any]:
-        """Gather comprehensive performance data from all sources."""
+        """
+        Gathers comprehensive performance data from various sources.
+
+        This method collects data from the Kalshi API and the local database to
+        compile a complete picture of the trading system's performance, including
+        current portfolio state, historical performance, and market selection patterns.
+
+        Returns:
+            A dictionary containing structured performance data, organized by
+            'portfolio', 'performance', 'market_patterns', and 'system_config'.
+        """
         
         data = {}
         
@@ -203,7 +236,21 @@ class TradingPerformanceAnalyzer:
         return data
     
     async def _generate_ai_analysis(self, performance_data: Dict[str, Any]) -> Dict[str, Any]:
-        """Use Grok4 to analyze performance data and generate insights."""
+        """
+        Generates AI-driven analysis of trading performance using Grok4.
+
+        This method constructs a detailed prompt with the latest performance data,
+        sends it to the AI model, and returns the analysis. It includes a fallback
+        mechanism to generate a basic analysis if the AI fails.
+
+        Args:
+            performance_data: A dictionary containing the performance data to be
+                              analyzed.
+
+        Returns:
+            A dictionary containing the AI's analysis, including the raw text and
+            metadata. If the AI fails, it returns a fallback analysis.
+        """
         
         analysis_prompt = f"""
 You are an expert quantitative trading analyst reviewing a Kalshi prediction market trading system. 
@@ -269,7 +316,20 @@ Focus on actionable insights that can immediately improve performance.
             }
     
     def _generate_fallback_analysis(self, performance_data: Dict[str, Any]) -> str:
-        """Generate basic analysis if AI fails."""
+        """
+        Generates a basic, rule-based analysis if the AI-driven analysis fails.
+
+        This method provides a safety net by creating a simple performance summary
+        and a set of predefined recommendations based on common issues, ensuring that
+        some level of analysis is always available.
+
+        Args:
+            performance_data: A dictionary containing the performance data to be
+                              analyzed.
+
+        Returns:
+            A string containing the fallback analysis and recommendations.
+        """
         
         perf = performance_data.get('performance', {}).get('overall_stats', {})
         portfolio = performance_data.get('portfolio', {})
@@ -302,7 +362,20 @@ Focus on actionable insights that can immediately improve performance.
         return f"FALLBACK ANALYSIS:\n\nKey Issues:\n" + "\n".join(issues) + "\n\nRecommendations:\n" + "\n".join(recommendations)
     
     def _extract_action_items(self, ai_analysis: Dict[str, Any]) -> List[Dict[str, str]]:
-        """Extract concrete action items from AI analysis."""
+        """
+        Extracts a list of concrete action items from the AI's analysis.
+
+        This method is intended to parse the raw text of the AI's analysis to
+        identify specific, actionable recommendations. Currently, it returns a
+        predefined list of common action items.
+
+        Args:
+            ai_analysis: A dictionary containing the AI's performance analysis.
+
+        Returns:
+            A list of dictionaries, where each dictionary represents an action item
+            with a priority, action, and rationale.
+        """
         
         # This would parse the AI response to extract specific action items
         # For now, return some basic action items based on common issues
@@ -336,7 +409,16 @@ Focus on actionable insights that can immediately improve performance.
         ]
     
     def _log_analysis_summary(self, report: Dict[str, Any]) -> None:
-        """Log analysis summary for monitoring."""
+        """
+        Logs a summary of the performance analysis for monitoring purposes.
+
+        This method extracts key metrics from the analysis report, such as win rate,
+        P&L, and the number of active positions, and logs them in a structured
+        format for easy monitoring and alerting.
+
+        Args:
+            report: The comprehensive analysis report dictionary.
+        """
         
         perf = report.get('performance_data', {}).get('performance', {}).get('overall_stats', {})
         portfolio = report.get('performance_data', {}).get('portfolio', {})

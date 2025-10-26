@@ -126,7 +126,17 @@ async def run_trading_job() -> Optional[TradingSystemResults]:
 
 async def _fallback_legacy_trading() -> Optional[TradingSystemResults]:
     """
-    Fallback to the original sequential decision-making if unified system fails.
+    Executes a fallback to the original sequential trading logic if the unified
+    system fails.
+
+    This function provides a safety net by reverting to a simpler, more linear
+    trading process that involves making a decision and then executing it for a
+    limited number of markets.
+
+    Returns:
+        An optional TradingSystemResults object containing a summary of the
+        fallback trading activity. Returns an empty object if no trades are made
+        or if an error occurs.
     """
     logger = get_trading_logger("trading_job_fallback")
     

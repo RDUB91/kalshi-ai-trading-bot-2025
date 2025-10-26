@@ -54,6 +54,7 @@ class PerformanceDashboardIntegration:
     """
     
     def __init__(self):
+        """Initializes the PerformanceDashboardIntegration."""
         self.logger = get_trading_logger("dashboard_integration")
         self.db = None
         self._last_metrics: Optional[DashboardMetrics] = None

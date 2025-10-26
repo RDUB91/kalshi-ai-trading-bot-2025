@@ -21,15 +21,22 @@ def _calculate_dynamic_quantity(
     confidence_delta: float,
 ) -> int:
     """
-    Calculates trade quantity based on portfolio balance and confidence delta.
-    
+    Calculates the quantity of contracts to trade based on portfolio balance and
+    the confidence delta.
+
+    This function determines the investment amount by scaling a base percentage of
+    the portfolio balance with the confidence delta. It ensures that the final
+    investment does not exceed the maximum position size allowed.
+
     Args:
-        balance: Current available portfolio balance.
-        market_price: The price of the contract (e.g., 0.90 for 90 cents).
-        confidence_delta: The difference between LLM confidence and market price.
-        
+        balance: The current available portfolio balance.
+        market_price: The price of the contract, ranging from 0.01 to 0.99.
+        confidence_delta: The difference between the AI's confidence and the
+                          market price.
+
     Returns:
-        The number of contracts to purchase.
+        The calculated number of contracts to purchase. Returns 0 if the market
+        price is non-positive.
     """
     if market_price <= 0:
         return 0
@@ -64,8 +71,23 @@ async def make_decision_for_market(
     kalshi_client: KalshiClient,
 ) -> Optional[Position]:
     """
-    Analyzes a single market and makes a trading decision with performance optimizations.
-    Now includes cost controls and deduplication.
+    Analyzes a single market to make a trading decision, with optimizations for
+    cost control and performance.
+
+    This function integrates several checks to ensure efficient trading, including
+    daily budget enforcement, deduplication of recent analyses, and volume
+    thresholds. It can execute both a high-confidence strategy for near-expiry
+    markets and a standard analysis for others.
+
+    Args:
+        market: The Market object to be analyzed.
+        db_manager: An instance of DatabaseManager for database operations.
+        xai_client: An instance of XAIClient for AI-driven decisions.
+        kalshi_client: An instance of KalshiClient for interacting with the Kalshi API.
+
+    Returns:
+        An optional Position object if a trading opportunity is identified,
+        otherwise None.
     """
     logger = get_trading_logger("decision_engine")
     logger.info(f"Analyzing market: {market.title} ({market.market_id})")
@@ -424,13 +446,23 @@ def calculate_dynamic_exit_strategy(
     edge_magnitude: float
 ) -> Dict:
     """
-    Calculate dynamic exit strategy based on market conditions.
-    
-    This implements sophisticated exit logic that adapts to:
-    - Market volatility (higher vol = tighter stops)
-    - Time to expiry (longer time = looser stops)
-    - Confidence level (higher confidence = wider stops)
-    - Edge magnitude (bigger edge = longer hold time)
+    Calculates a dynamic exit strategy based on various market conditions.
+
+    This function implements an adaptive exit logic that adjusts stop-loss,
+    take-profit, and holding times based on market volatility, time to expiry,
+    AI confidence, and the magnitude of the trading edge.
+
+    Args:
+        confidence: The AI's confidence in the trade (0.0 to 1.0).
+        market_volatility: The volatility of the market.
+        time_to_expiry: The time remaining until the market expires, in days.
+        current_price: The current price of the contract.
+        edge_magnitude: The calculated trading edge.
+
+    Returns:
+        A dictionary containing the calculated exit strategy parameters, including
+        'stop_loss_price', 'take_profit_price', 'max_hold_hours', and
+        'target_confidence_change'.
     """
     try:
         # Base parameters
@@ -479,7 +511,17 @@ def calculate_dynamic_exit_strategy(
 
 def estimate_market_volatility(market: Market) -> float:
     """
-    Estimate market volatility based on price level and market characteristics.
+    Estimates market volatility based on price, volume, and time to expiry.
+
+    This function calculates an estimated volatility by considering the intrinsic
+    volatility of a binary option and adjusting it based on the market's trading
+    volume and the time remaining until expiration.
+
+    Args:
+        market: The Market object for which to estimate volatility.
+
+    Returns:
+        A float representing the estimated market volatility.
     """
     try:
         # Get current price to estimate volatility
@@ -507,7 +549,17 @@ def estimate_market_volatility(market: Market) -> float:
 
 def get_time_to_expiry_days(market: Market) -> float:
     """
-    Get time to expiry in days.
+    Calculates the time remaining until a market expires, in days.
+
+    This function safely retrieves the expiration timestamp from the market object
+    and computes the remaining time, returning a default value if the expiration
+    is not available.
+
+    Args:
+        market: The Market object for which to calculate the time to expiry.
+
+    Returns:
+        A float representing the number of days until the market expires.
     """
     try:
         if hasattr(market, 'expiration_ts') and market.expiration_ts:
